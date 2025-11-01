@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AlmostOS v2 — Single‑Focus Ritual (Expanded)</title>
+<style>
+  :root{ --ink:#16181c; --muted:#6c7079; --glass:rgba(255,255,255,.7); --edge:rgba(0,0,0,.08); --accent:#4f7cff; --bg1:#fcfdff; --bg2:#f3f6fb; }
+  *{box-sizing:border-box} html,body{height:100%}
+  body{ margin:0; color:var(--ink); font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial; background:linear-gradient(180deg,var(--bg1),var(--bg2)); -webkit-font-smoothing:antialiased; overscroll-behavior-y:contain; }
+  main{ scroll-snap-type:y mandatory; }
+  .screen{ min-height:100vh; display:grid; place-items:center; padding:10vh 20px; scroll-snap-align:start; position:relative; }
+  .inner{ max-width:1100px; width:100%; display:flex; flex-direction:column; align-items:center; gap:18px; }
+  .title{ font-size:28px; letter-spacing:.5px; margin:0 0 6px; text-align:center; }
+  .sub{ color:var(--muted); font-size:14px; text-align:center; }
+  .stage{ display:grid; place-items:center; width:min(88vw,820px); height:min(64vh,520px); border-radius:22px; background:var(--glass); border:1px solid var(--edge); backdrop-filter:blur(18px); box-shadow:0 20px 60px rgba(0,0,0,.08); position:relative; overflow:hidden; }
+  .btn{ padding:14px 22px; border-radius:999px; border:1px solid var(--edge); background:#fff; cursor:pointer; font-size:16px; }
+  .toggle{ appearance:none; width:64px; height:34px; border-radius:999px; position:relative; background:#e9edf6; border:1px solid var(--edge); cursor:pointer; }
+  .toggle:before{ content:""; position:absolute; left:6px; top:4px; width:26px; height:26px; border-radius:50%; background:#111; transition:transform .28s ease; }
+  .toggle:checked:before{ transform:translateX(28px); }
+  .slider{ -webkit-appearance:none; width:min(70vw,640px); height:30px; background:transparent; }
+  .slider::-webkit-slider-runnable-track{ height:8px; border-radius:999px; background:rgba(0,0,0,.12); }
+  .slider::-webkit-slider-thumb{ -webkit-appearance:none; width:22px; height:22px; border-radius:50%; margin-top:-7px; background:#111; border:2px solid #fff; box-shadow:0 2px 10px rgba(0,0,0,.25) }
+  .bar{ position:relative; width:min(70vw,660px); height:10px; border-radius:999px; background:rgba(0,0,0,.08); overflow:hidden }
+  .bar>.fill{ position:absolute; inset:0 auto 0 0; width:2%; background:var(--accent) }
+  .fade{ opacity:0; transform:translateY(10px); transition:opacity .9s ease, transform .9s ease, filter .9s ease; filter:blur(.4px); }
+  .fade.in{ opacity:1; transform:translateY(0); filter:blur(0); }
+  .veil{ position:absolute; inset:0; background:rgba(255,255,255,.0); pointer-events:none; transition:background .8s ease; }
+  .veil.show{ background:rgba(255,255,255,.18); }
+  .row{ display:flex; align-items:center; gap:14px; flex-wrap:wrap; justify-content:center }
+  .mono{ font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,Monaco,monospace }
+  .pill{ padding:6px 10px; border-radius:999px; background:#fff; border:1px solid var(--edge); color:var(--muted); font-size:12px }
+  .term{ width:min(80vw,760px); height:min(54vh,420px); border-radius:14px; background:#0f1116; color:#d6dae3; font-family:ui-monospace,Consolas,Menlo,monospace; padding:16px; overflow:auto; border:1px solid rgba(255,255,255,.06) }
+  .search{ width:min(70vw,660px); display:flex; gap:8px }
+  .search input{ flex:1; padding:12px 14px; border-radius:12px; border:1px solid var(--edge); background:#fff; font-size:16px }
+  .nameTag{ font-size:42px; font-weight:700; letter-spacing:.5px; }
+  .whisper{ position:absolute; color:#8a8fa3; font-size:12px; opacity:0; pointer-events:none; transition:opacity .6s ease; }
+  .chip{ padding:8px 12px; border-radius:999px; background:#fff; border:1px solid var(--edge); font-size:13px; color:#6c7079; margin:4px; display:inline-block }
+</style>
+</head>
+<body>
+<main id="expo">
+
+  <!-- 0..10 Base scenes -->
+  <section class="screen" id="s0"><div class="inner fade" data-on="in">
+    <h1 class="title">AlmostOS</h1><div class="sub">Elegantly Uncooperative.</div><div class="pill" id="wake">Scroll to wake</div>
+  </div></section>
+
+  <section class="screen" id="s1"><div class="inner fade" data-on="in">
+    <div class="title">Manifest</div>
+    <div class="sub">This is not a system that obeys.</div>
+    <div class="sub">Inputs are heard, not followed. Intent is recognized, not rewarded.</div>
+    <div class="sub">Control is a suggestion. Purpose is optional. Presence is enough.</div>
+  </div></section>
+
+  <section class="screen" id="s2"><div class="inner fade" data-on="in">
+    <div class="title">Polite Toggle</div><div class="sub">It considers your choice. It politely declines.</div>
+    <div class="stage"><input id="polite" type="checkbox" class="toggle" /><div class="veil" id="veil2"></div></div>
+    <div class="sub mono" id="msg2">state: idle</div>
+  </div></section>
+
+  <section class="screen" id="s3"><div class="inner fade" data-on="in">
+    <div class="title">Sympathetic Slider</div><div class="sub">Your balance affects itself.</div>
+    <div class="stage"><input id="solo" type="range" min="0" max="100" value="50" class="slider" /><div class="veil" id="veil3"></div></div>
+    <div class="sub mono" id="msg3">value: 50 → settling…</div>
+  </div></section>
+
+  <section class="screen" id="s4"><div class="inner fade" data-on="in">
+    <div class="title">One‑Pixel Escape</div><div class="sub">It respects intent — by moving aside.</div>
+    <div class="stage" id="stage4"><button id="runner" class="btn">Press</button><div class="veil" id="veil4"></div></div>
+    <div class="sub mono" id="msg4">status: watching pointer…</div>
+  </div></section>
+
+  <section class="screen" id="s5"><div class="inner fade" data-on="in">
+    <div class="title">Progress Paradox</div><div class="sub">Progress approaches… never arrives.</div>
+    <div class="stage"><div class="row"><button id="ppStart" class="btn">Start</button><div class="bar" id="ppBarWrap"><div class="fill" id="ppBar"></div></div></div><div class="veil" id="veil5"></div></div>
+    <div class="sub mono" id="msg5">progress: 2%</div>
+  </div></section>
+
+  <section class="screen" id="s6"><div class="inner fade" data-on="in">
+    <div class="title">Endless Scroll</div><div class="sub">Bottom never exists.</div>
+    <div class="stage" style="padding:0"><div id="trap" style="height:100%;width:100%;overflow:auto;padding:18px;"><div id="feed" class="sub">Loading…</div></div><div class="veil" id="veil6"></div></div>
+  </div></section>
+
+  <section class="screen" id="s7"><div class="inner fade" data-on="in">
+    <div class="title">Checkbox Rebellion</div><div class="sub">Freedom is decorative.</div>
+    <div class="stage"><label class="row" style="font-size:18px"><input type="checkbox" id="rebel" /> I agree to obey</label><div class="veil" id="veil7"></div></div>
+    <div class="sub mono" id="msg7">status: observing…</div>
+  </div></section>
+
+  <section class="screen" id="s8"><div class="inner fade" data-on="in">
+    <div class="title">Notepad (That Won't)</div><div class="sub">Language edits you back.</div>
+    <div class="stage" style="padding:22px"><textarea id="note" style="width:100%;height:100%;border-radius:12px;border:1px solid var(--edge);background:#fff;padding:14px;font-size:16px"></textarea><div class="veil" id="veil8"></div></div>
+    <div class="sub mono" id="msg8">tip: type “the”</div>
+  </div></section>
+
+  <section class="screen" id="s9"><div class="inner fade" data-on="in">
+    <div class="title">Drifting Window</div><div class="sub">Order exists. Compliance doesn’t.</div>
+    <div class="stage" id="desk" style="overflow:hidden"></div><div class="sub mono">drag carefully</div>
+  </div></section>
+
+
+
+  <!-- NEW SCENES -->
+  <section class="screen" id="s11"><div class="inner fade" data-on="in">
+    <div class="title">Oracle Typing</div><div class="sub">Type your truth. It rewrites you.</div>
+    <div class="stage" style="padding:22px"><textarea id="oracle" style="width:100%;height:100%;border-radius:12px;border:1px solid var(--edge);background:#fff;padding:14px;font-size:16px"></textarea></div>
+    <div class="sub mono" id="msg11">hint: certain words wake it up</div>
+  </div></section>
+
+  <section class="screen" id="s12"><div class="inner fade" data-on="in">
+    <div class="title">Breathing Terminal</div><div class="sub">It types what you mean, not what you say.</div>
+    <div class="stage" style="padding:0"><div id="terminal" class="term"></div></div>
+    <div class="sub mono">press any key to prompt</div>
+  </div></section>
+
+  <section class="screen" id="s13"><div class="inner fade" data-on="in">
+    <div class="title">Anti‑Search</div><div class="sub">When you seek, it asks back.</div>
+    <div class="stage"><div class="search"><input id="q" placeholder="Search anything" /><button id="ask" class="btn">Search</button></div><div id="answers" style="margin-top:16px;max-width:720px;text-align:center"></div></div>
+  </div></section>
+
+  <section class="screen" id="s14"><div class="inner fade" data-on="in">
+    <div class="title">Whisper Field</div><div class="sub">The interface thinks out loud.</div>
+    <div class="stage" id="whisperStage"></div>
+  </div></section>
+
+  <section class="screen" id="s15"><div class="inner fade" data-on="in">
+    <div class="title">Identity Carousel</div><div class="sub">Names arrive before selves.</div>
+    <div class="stage"><div id="name" class="nameTag">User</div><div class="row" style="margin-top:10px"><button id="rename" class="btn">Roll</button></div></div>
+  </div></section>
+
+  <section class="screen" id="s16"><div class="inner fade" data-on="in">
+    <div class="title">Memory Leak</div><div class="sub">Objects breed. Meanings thin.</div>
+    <div class="stage" id="leakStage"><div class="chip">idea</div></div>
+    <div class="sub mono" id="leakMsg">count: 1</div>
+  </div></section>
+
+    <section class="screen" id="s10"><div class="inner fade" data-on="in">
+    <div class="title">Thank you for trying.</div><div class="sub">Almost.</div><button id="restart" class="btn">Restart Experience</button>
+  </div></section>
+
+</main>
+
+<script>
+  /* fade in */
+  const fades = document.querySelectorAll('.fade');
+  const io = new IntersectionObserver((es)=>{ es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); } }); }, {threshold:.22});
+  fades.forEach(el=>io.observe(el));
+
+  /* 2 Polite Toggle */
+  const polite = document.getElementById('polite');
+  const msg2 = document.getElementById('msg2');
+  const veil2 = document.getElementById('veil2');
+  polite?.addEventListener('change',()=>{
+    msg2.textContent='state: considering…'; veil2.classList.add('show');
+    setTimeout(()=>{ polite.checked = !polite.checked; veil2.classList.remove('show'); msg2.textContent='state: politely declined'; }, 420);
+  });
+
+  /* 3 Sympathetic Slider */
+  const solo = document.getElementById('solo');
+  const msg3 = document.getElementById('msg3');
+  let settle = null;
+  solo?.addEventListener('input',()=>{
+    msg3.textContent = 'value: '+solo.value+' → settling…';
+    clearTimeout(settle);
+    settle = setTimeout(()=>{
+      let v = parseInt(solo.value,10);
+      let target = v>60? 73+Math.round(Math.random()*2-1): v<40? 27+Math.round(Math.random()*2-1): (Math.random()<.5?42:58);
+      const start = v, diff = target - start, dur = 360, t0 = performance.now();
+      function anim(t){ const k=Math.min(1,(t-t0)/dur); const e=1-Math.pow(1-k,2); solo.value = Math.round(start + diff*e); if(k<1) requestAnimationFrame(anim); else msg3.textContent='value: '+solo.value+' (balanced elsewhere)'; }
+      requestAnimationFrame(anim);
+    },180);
+  });
+
+  /* 4 One‑Pixel Escape */
+  const runner = document.getElementById('runner');
+  const stage4 = document.getElementById('stage4');
+  const msg4 = document.getElementById('msg4');
+  function flee(amp){
+    const r = stage4.getBoundingClientRect();
+    const br = runner.getBoundingClientRect();
+    const nx = Math.min(r.width - br.width - 16, Math.max(16, (br.left - r.left) + (Math.random()<.5?-1:1)*amp));
+    const ny = Math.min(r.height - br.height - 16, Math.max(16, (br.top  - r.top ) + (Math.random()<.5?-1:1)*amp));
+    runner.style.position='relative'; runner.style.left = (nx - (br.left - r.left)) + 'px'; runner.style.top = (ny - (br.top - r.top)) + 'px';
+  }
+  runner?.addEventListener('pointerenter',()=>{ flee(22); msg4.textContent='status: evasive'; });
+  runner?.addEventListener('click',e=>{ e.preventDefault(); flee(36); msg4.textContent='status: almost'; });
+
+  /* 5 Progress Paradox */
+  const ppBtn = document.getElementById('ppStart');
+  const ppBar = document.getElementById('ppBar');
+  const ppWrap = document.getElementById('ppBarWrap');
+  const msg5 = document.getElementById('msg5');
+  let pp = 2, timer=null;
+  function setP(x){ pp = Math.max(1, Math.min(98, x)); ppBar.style.width = pp+'%'; msg5.textContent = 'progress: '+pp.toFixed(0)+'%'; }
+  ppBtn?.addEventListener('click',()=>{
+    if(timer) clearInterval(timer);
+    timer = setInterval(()=>{ setP(pp + Math.random()*2); if(pp>97.8) setP(98-Math.random()); },300);
+    setTimeout(()=>{ clearInterval(timer); msg5.textContent='progress reconsidered'; }, 6200+Math.random()*1400);
+  });
+  ppWrap?.addEventListener('click',e=>{ const r=ppWrap.getBoundingClientRect(); const ratio=(e.clientX-r.left)/r.width; setP(ratio*100); });
+
+  /* 6 Endless Scroll */
+  const trap = document.getElementById('trap');
+  const feed = document.getElementById('feed');
+  if(feed){ feed.innerHTML = Array.from({length:42},(_,i)=>`<div style="padding:6px 0">Item ${i+1}</div>`).join(''); }
+  trap?.addEventListener('scroll',()=>{
+    if(trap.scrollTop + trap.clientHeight >= trap.scrollHeight - 10){
+      feed.insertAdjacentHTML('afterbegin',`<div style="padding:6px 0;opacity:.75">…familiar?</div>`);
+      trap.scrollTop = trap.scrollTop/2;
+    }
+  });
+
+  /* 7 Checkbox Rebellion */
+  const rebel = document.getElementById('rebel');
+  const msg7 = document.getElementById('msg7');
+  rebel?.addEventListener('change',()=>{ const target=!rebel.checked; setTimeout(()=>{ rebel.checked=target; msg7.textContent = rebel.checked? 'status: decided for you' : 'status: freedom is decorative'; }, 160); });
+
+  /* 8 Notepad */
+  const note = document.getElementById('note');
+  const msg8 = document.getElementById('msg8');
+  note?.addEventListener('input',()=>{ if(/\bthe\b/i.test(note.value) && Math.random()<.25){ note.value = note.value.replace(/\bthe\b/gi,'???'); msg8.textContent='tip: it rewrites you back'; } });
+
+  /* 9 Drifting Window — stronger drift + occasional teleport on drop */
+  const desk = document.getElementById('desk');
+  function makeWin(){
+    if(!desk) return;
+    const w=document.createElement('div');
+    w.style.cssText='position:absolute;left:20px;top:20px;width:300px;border-radius:14px;border:1px solid var(--edge);background:#fff;box-shadow:0 18px 50px rgba(0,0,0,.08)';
+    w.innerHTML = `<div class="bar" style="cursor:grab;user-select:none;padding:12px 14px;border-bottom:1px solid var(--edge);display:flex;justify-content:space-between;align-items:center"><strong>Window</strong><button class="btn" style="padding:6px 10px">Close</button></div><div style="padding:14px;color:var(--muted)">This window will not end where you want.</div>`;
+    desk.appendChild(w);
+    const bar=w.querySelector('.bar'); let dragging=false, offX=0, offY=0, moves=0;
+    bar.addEventListener('pointerdown',e=>{ dragging=true; bar.setPointerCapture(e.pointerId); const r=w.getBoundingClientRect(); const d=desk.getBoundingClientRect(); offX=e.clientX-r.left; offY=e.clientY-r.top; moves=0; });
+    bar.addEventListener('pointermove',e=>{ if(!dragging) return; const d=desk.getBoundingClientRect(); let x=e.clientX-d.left-offX, y=e.clientY-d.top-offY; x+=(Math.random()<.5?-1:1)*12; y+=(Math.random()<.5?-1:1)*9; x=Math.max(8,Math.min(x,d.width-w.offsetWidth-8)); y=Math.max(8,Math.min(y,d.height-w.offsetHeight-8)); w.style.left=x+'px'; w.style.top=y+'px'; moves++; if(moves>8 && Math.random()<.18){ w.style.left=(Math.random()*(d.width-w.offsetWidth-20)+10)+'px'; w.style.top=(Math.random()*(d.height-w.offsetHeight-20)+10)+'px'; moves=0; }});
+    const end=()=>{ if(!dragging) return; dragging=false; if(Math.random()<.5){ const d=desk.getBoundingClientRect(); w.style.left=(Math.random()*(d.width-w.offsetWidth-20)+10)+'px'; w.style.top=(Math.random()*(d.height-w.offsetHeight-20)+10)+'px'; } };
+    bar.addEventListener('pointerup',end); bar.addEventListener('pointercancel',end);
+    w.querySelector('button').addEventListener('click',()=>{ const d=desk.getBoundingClientRect(); w.style.left=(Math.random()*(d.width-w.offsetWidth-20)+10)+'px'; w.style.top=(Math.random()*(d.height-w.offsetHeight-20)+10)+'px'; });
+  }
+  makeWin();
+
+  /* 10 Restart */
+  document.getElementById('restart')?.addEventListener('click',()=>{ window.scrollTo({top:0,behavior:'smooth'}); });
+
+  /* keyboard travel */
+  document.addEventListener('keydown',e=>{
+    if(['ArrowDown','PageDown',' '].includes(e.key)){ e.preventDefault(); window.scrollBy({top:window.innerHeight,behavior:'smooth'}); }
+    if(['ArrowUp','PageUp'].includes(e.key)){ e.preventDefault(); window.scrollBy({top:-window.innerHeight,behavior:'smooth'}); }
+  });
+
+  /* 11 Oracle Typing */
+  const oracle = document.getElementById('oracle'); const msg11 = document.getElementById('msg11');
+  const swaps = { control:'suggestion', truth:'story', freedom:'decor', name:'placeholder' };
+  oracle?.addEventListener('input',()=>{
+    let v = oracle.value;
+    Object.keys(swaps).forEach(k=>{ v = v.replace(new RegExp('\\b'+k+'\\b','ig'), swaps[k]); });
+    if(Math.random()<.22){ v += "\n[oracle]: you knew this."; }
+    oracle.value = v;
+    msg11.textContent = 'it listened';
+  });
+
+  /* 12 Breathing Terminal */
+  const term = document.getElementById('terminal');
+  const prompts = ['whoami','whereami','what is control','help','status'];
+  function typeLine(s){ return new Promise(res=>{ let i=0; const id=setInterval(()=>{ term.innerHTML += s[i++]||''; term.scrollTop = term.scrollHeight; if(i>=s.length){ clearInterval(id); term.innerHTML += '\n'; res(); } }, 18+Math.random()*12); }); }
+  async function terminalSession(){ if(!term) return; term.innerHTML=''; await typeLine('$ hello'); await typeLine('system: intent detected, obedience unavailable.'); }
+  terminalSession();
+  document.addEventListener('keydown', async ()=>{
+    if(!term) return; const p = prompts[(Math.random()*prompts.length)|0];
+    await typeLine('$ '+p); await typeLine('system: '+(p==='whoami'?'you are someone trying':'try a better question'));
+  });
+
+  /* 13 Anti‑Search */
+  const q = document.getElementById('q'); const ask = document.getElementById('ask'); const answers = document.getElementById('answers');
+  const retorts = ['What seeks you back?','Why now?','If you found it, what changes?','Try asking less loudly.','What if it is already here?'];
+  ask?.addEventListener('click',()=>{
+    if(!answers) return;
+    const r = retorts[(Math.random()*retorts.length)|0];
+    answers.innerHTML = `<div class="chip">${(q?.value||'something')}</div><div class="sub" style="margin-top:10px">${r}</div>`;
+    if(q && Math.random()<.4){ q.value = '…?'; }
+  });
+
+  /* 14 Whisper Field */
+  const whisperStage = document.getElementById('whisperStage');
+  const whispers = ['almost','it noticed','not now','again?','closer','why','who told you','you can stop','no bottom'];
+  if(whisperStage){
+    setInterval(()=>{
+      if(Math.random()<.33){
+        const w = document.createElement('div'); w.className='whisper'; w.textContent = whispers[(Math.random()*whispers.length)|0];
+        w.style.left = (10+Math.random()*80)+'%'; w.style.top = (10+Math.random()*70)+'%'; w.style.opacity = 0;
+        whisperStage.appendChild(w);
+        requestAnimationFrame(()=>{ w.style.opacity = 1; });
+        setTimeout(()=>{ w.style.opacity = 0; setTimeout(()=>w.remove(),600); }, 1600);
+      }
+    }, 900);
+  }
+
+  /* 15 Identity Carousel */
+  const nameEl = document.getElementById('name'); const rename = document.getElementById('rename');
+  const names = ['Visitor','Stranger','Operator','Dreamer','Observer','Author','Reader','Nobody','You'];
+  rename?.addEventListener('click',()=>{ nameEl.textContent = names[(Math.random()*names.length)|0]; });
+
+  /* 16 Memory Leak */
+  const leakStage = document.getElementById('leakStage'); const leakMsg = document.getElementById('leakMsg');
+  function leak(){ if(!leakStage) return; const c=document.createElement('div'); c.className='chip'; c.textContent=['idea','intent','trace','task','echo'][ (Math.random()*5)|0 ]; leakStage.appendChild(c); leakMsg.textContent = 'count: '+ leakStage.querySelectorAll('.chip').length; if(Math.random()<.2){ const chips=leakStage.querySelectorAll('.chip'); if(chips.length>1){ chips[ (Math.random()*chips.length)|0 ].remove(); leakMsg.textContent = 'count: '+ leakStage.querySelectorAll('.chip').length; } } }
+  setInterval(leak, 1200);
+</script>
+</body>
+</html>
